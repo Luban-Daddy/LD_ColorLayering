@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3MF Color Analyzer</title>
+    <script src="color-layers.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .upload-section {
+            margin-bottom: 30px;
+        }
+        
+        .file-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .file-input-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        
+        #fileInput {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+        
+        .file-input-display {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            background: #f8f9ff;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 48px;
+        }
+        
+        .file-input-display:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .file-input-display.has-file {
+            border-style: solid;
+            border-color: #667eea;
+            background: #e8ebff;
+            color: #333;
+        }
+        
+        .file-input-text {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .file-input-icon {
+            font-size: 20px;
+            color: #667eea;
+        }
+        
+        .file-input-label {
+            font-weight: 500;
+        }
+        
+        .file-name {
+            color: #333;
+            font-weight: 500;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover:not(:disabled) {
+            background: #764ba2;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .color-mode-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .color-mode-section label {
+            font-weight: bold;
+        }
+        
+        .color-mode-section select {
+            padding: 8px 12px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .progress-text {
+            text-align: center;
+            color: #666;
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .result-summary {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+        }
+        
+        .result-summary-content {
+            flex: 1;
+        }
+        
+        .result-summary h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .result-thumbnail {
+            width: 160px;
+            height: 160px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            object-fit: contain;
+            background: white;
+            flex-shrink: 0;
+        }
+        
+        .result-table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+        
+        tr:nth-child(even) {
+            background: #f8f9ff;
+        }
+        
+        .color-square {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+        
+        .layer-combination {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        
+        .btn-replace {
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        
+        .btn-replace:hover {
+            background: #764ba2;
+        }
+        
+        .layer-display {
+            text-align: center;
+            font-weight: 500;
+            color: #333;
+            padding: 8px;
+        }
+        
+        .tip-section {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .tip-section h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .tip-section p {
+            color: #856404;
+            line-height: 1.6;
+        }
+        
+        /* Modal样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            overflow: auto;
+        }
+        
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            color: #333;
+        }
+        
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #000;
+        }
+        
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .color-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .color-option:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+        
+        .color-option.selected {
+            border-color: #764ba2;
+            background: #f8f9ff;
+        }
+        
+        .color-option-square {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            margin-bottom: 8px;
+        }
+        
+        .color-option-label {
+            font-size: 12px;
+            text-align: center;
+            color: #666;
+        }
+    </style>
+
+</head>
+<body>
+    <div class="container">
+        <h1>3MF Color Analyzer 颜色分析提取工具</h1>
+        
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <div class="file-input-container">
+                    <input type="file" id="fileInput" accept=".3mf">
+                    <div class="file-input-display" id="fileInputDisplay">
+                        <div class="file-input-text">
+                            <span class="file-input-icon">📁</span>
+                            <span class="file-input-label">选择3MF文件 / Select 3MF File</span>
+                        </div>
+                        <span class="file-name" id="fileName"></span>
+                    </div>
+                </div>
+                <button class="btn" id="analyzeBtn" onclick="analyzeFile()">上传并分析 Upload & Analyze</button>
+            </div>
+            
+            <div class="color-mode-section">
+                <label>颜色模式 Color Mode：</label>
+                <select id="colorMode">
+                    <option value="RYBW">RYBW (红黄蓝白)</option>
+                    <option value="RYBK">RYBK (红黄蓝黑)</option>
+                    <option value="RYBWK">RYBWK (红黄蓝白黑)</option>
+                </select>
+                <button class="btn" id="matchBtn" onclick="matchColors()" disabled>匹配颜色 Match Colors</button>
+            </div>
+        </div>
+        
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+            <div class="progress-text" id="progressText">准备中 Preparing...</div>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <div class="result-summary" id="resultSummary"></div>
+            
+            <div class="result-table-wrapper">
+                <table id="resultTable">
+                    <thead>
+                        <tr>
+                            <th>索引</th>
+                            <th>Object ID</th>
+                            <th>HEX</th>
+                            <th>RGB</th>
+                            <th>匹配结果 Result</th>
+                            <th>一层 Layer 1</th>
+                            <th>二层 Layer 2</th>
+                            <th>三层 Layer 3</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultTableBody">
+                    </tbody>
+                </table>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" id="saveBtn" onclick="saveAsImage()" disabled>保存结果 Save Results</button>
+            </div>
+            
+            <div class="tip-section">
+                <h3>提示 Tips</h3>
+                <p>默认的颜色顺序：红1 黄2 蓝3 白4 黑5 Default color order: Red 1 Yellow 2 Blue 3 White 4 Black 5</p>
+                <p>请先修改对象的颜色，再删除耗材列表中多余的耗材，再按照红1黄2蓝3白4黑5的对应关系修改耗材的颜色。<br />Please modify the color of the object first, then delete the extra materials in the material list, and then modify the color of the materials according to the corresponding relationship of Red 1 Yellow 2 Blue 3 White 4 Black 5.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 颜色选择Modal -->
+    <div id="colorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>选择替换颜色 Select Color</h2>
+                <span class="close" onclick="closeColorModal()">&times;</span>
+            </div>
+            <div id="colorGrid" class="color-grid"></div>
+        </div>
+    </div>
+    
+    <script>
+        let analysisData = null;
+        let colorReplacements = {};
+        let currentReplacingIndex = -1;
+        
+        // 颜色数字映射
+        const COLOR_NUMBERS = {
+            'R': 1,
+            'Y': 2,
+            'B': 3,
+            'W': 4,
+            'K': 5
+        };
+        
+        const COLOR_NAMES = {
+            1: 'R',
+            2: 'Y',
+            3: 'B',
+            4: 'W',
+            5: 'K'
+        };
+        
+        // 更新文件显示
+        function updateFileDisplay() {
+            const fileInput = document.getElementById('fileInput');
+            const fileInputDisplay = document.getElementById('fileInputDisplay');
+            const fileName = document.getElementById('fileName');
+            
+            if (fileInput.files && fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                fileName.textContent = file.name;
+                fileInputDisplay.classList.add('has-file');
+            } else {
+                fileName.textContent = '';
+                fileInputDisplay.classList.remove('has-file');
+            }
+        }
+        
+        // 初始化文件输入事件
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            fileInput.addEventListener('change', updateFileDisplay);
+        });
+        
+        async function analyzeFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('请先选择3MF文件 / Please select a 3MF file first');
+                return;
+            }
+            
+            if (!file.name.endsWith('.3mf')) {
+                alert('请选择3MF文件 / Please select a 3MF file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            progressContainer.style.display = 'block';
+            analyzeBtn.disabled = true;
+            
+            // 初始化进度
+            let currentProgress = 0;
+            let progressInterval = null;
+            progressFill.style.width = '0%';
+            progressFill.textContent = '0%';
+            progressText.textContent = '准备中 Preparing...';
+            
+            // 平滑的进度增长函数
+            function updateProgress(targetProgress, text, speed = 100) {
+                if (progressInterval) {
+                    clearInterval(progressInterval);
+                }
+                
+                progressText.textContent = text;
+                
+                progressInterval = setInterval(() => {
+                    if (currentProgress < targetProgress) {
+                        currentProgress = Math.min(currentProgress + 2, targetProgress);
+                        progressFill.style.width = currentProgress + '%';
+                        progressFill.textContent = Math.round(currentProgress) + '%';
+                    } else {
+                        clearInterval(progressInterval);
+                        progressInterval = null;
+                    }
+                }, speed);
+            }
+            
+            try {
+                // 上传阶段：0% -> 30%
+                updateProgress(30, '正在上传文件... Uploading file...', 80);
+                
+                // 开始上传请求
+                const fetchPromise = fetch('analyze_3mf.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                // 等待上传进度完成（至少1秒）
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 确保进度至少到30%
+                if (currentProgress < 30) {
+                    currentProgress = 30;
+                    progressFill.style.width = '30%';
+                    progressFill.textContent = '30%';
+                }
+                
+                // 分析阶段：30% -> 80%
+                updateProgress(80, '正在分析文件... Analyzing file...', 100);
+                
+                const response = await fetchPromise;
+                
+                if (!response.ok) {
+                    throw new Error('分析失败: ' + response.statusText + ' Analysis failed: ' + response.statusText);
+                }
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || '分析失败 Analysis failed: ' + result.error);
+                }
+                
+                analysisData = result;
+                
+                // 确保进度至少到80%
+                if (currentProgress < 80) {
+                    currentProgress = 80;
+                    progressFill.style.width = '80%';
+                    progressFill.textContent = '80%';
+                }
+                
+                // 分析完成，继续到100%
+                updateProgress(100, '分析完成 Analysis completed', 60);
+                
+                // 等待进度条到100%后显示结果
+                setTimeout(() => {
+                    if (progressInterval) {
+                        clearInterval(progressInterval);
+                    }
+                    progressContainer.style.display = 'none';
+                    displayResults(result);
+                    analyzeBtn.disabled = false;
+                }, 1200);
+                
+            } catch (error) {
+                progressContainer.style.display = 'none';
+                alert('分析失败: ' + error.message + ' Analysis failed: ' + error.message);
+                analyzeBtn.disabled = false;
+            }
+        }
+        
+        function displayResults(result) {
+            const resultSection = document.getElementById('resultSection');
+            const resultSummary = document.getElementById('resultSummary');
+            const resultTableBody = document.getElementById('resultTableBody');
+            
+            resultSection.style.display = 'block';
+            
+            // 构建summary HTML
+            let summaryHTML = '<div class="result-summary-content"><h2>共发现 ' + result.total_objects + ' 个对象Objects</h2></div>';
+            
+            // 如果有缩略图，添加缩略图
+            if (result.thumbnail) {
+                summaryHTML += '<img src="data:image/png;base64,' + result.thumbnail + '" class="result-thumbnail" alt="3MF Thumbnail">';
+            }
+            
+            resultSummary.innerHTML = summaryHTML;
+            
+            resultTableBody.innerHTML = '';
+            
+            result.objects.forEach((obj, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${obj.index}</td>
+                    <td>${obj.object_id}</td>
+                    <td>
+                        ${obj.hex_color ? `<span class="color-square" style="background-color: ${obj.hex_color};"></span>${obj.hex_color}` : 'N/A'}
+                    </td>
+                    <td>${obj.rgb ? `(${obj.rgb[0]},${obj.rgb[1]},${obj.rgb[2]})` : 'N/A'}</td>
+                    <td class="matched-color-cell" data-index="${index}">
+                        <span class="color-square"></span>
+                        <span class="layer-combination">-</span>
+                        <button class="btn-replace" onclick="openColorModal(${index})">替换 Replace</button>
+                    </td>
+                    <td class="layer-display" id="layer1-${index}">-</td>
+                    <td class="layer-display" id="layer2-${index}">-</td>
+                    <td class="layer-display" id="layer3-${index}">-</td>
+                `;
+                resultTableBody.appendChild(row);
+            });
+            
+            document.getElementById('matchBtn').disabled = false;
+        }
+        
+        async function matchColors() {
+            if (!analysisData) {
+                alert('请先分析文件 Please analyze the file first');
+                return;
+            }
+            
+            const colorMode = document.getElementById('colorMode').value;
+            
+            // 加载颜色数据库
+            await loadColorLayers(colorMode);
+            
+            // 清空之前的替换记录
+            colorReplacements = {};
+            
+            // 匹配每个对象的颜色
+            analysisData.objects.forEach((obj, index) => {
+                if (obj.rgb) {
+                    const [r, g, b] = obj.rgb;
+                    const closestRgb = findClosestColor(r, g, b);
+                    const matchedLayer = COLOR_LAYERS[closestRgb];
+                    
+                    if (matchedLayer) {
+                        // 存储原始匹配结果
+                        if (!analysisData.objects[index].originalMatch) {
+                            analysisData.objects[index].originalMatch = {
+                                layer: matchedLayer,
+                                rgb: closestRgb
+                            };
+                        }
+                        updateMatchedColor(index, matchedLayer, closestRgb);
+                    }
+                }
+            });
+            
+            document.getElementById('saveBtn').disabled = false;
+        }
+        
+        function updateMatchedColor(index, layer, rgbStr) {
+            const rows = document.querySelectorAll('#resultTableBody tr');
+            if (index >= rows.length) return;
+            
+            const row = rows[index];
+            const cell = row.querySelector('.matched-color-cell');
+            if (!cell) return;
+            
+            const colorSquare = cell.querySelector('.color-square');
+            const layerCombination = cell.querySelector('.layer-combination');
+            
+            // 检查是否有替换
+            const finalLayer = colorReplacements[index] !== undefined ? colorReplacements[index] : layer;
+            
+            // 找到替换后的RGB值
+            let finalRgbStr = rgbStr;
+            if (colorReplacements[index]) {
+                // 查找替换后的layer对应的RGB
+                const replacedRgb = Object.keys(COLOR_LAYERS).find(k => COLOR_LAYERS[k] === colorReplacements[index]);
+                if (replacedRgb) {
+                    finalRgbStr = replacedRgb;
+                }
+            }
+            
+            // 更新颜色方块
+            if (finalRgbStr) {
+                const [r, g, b] = finalRgbStr.split(',').map(Number);
+                colorSquare.style.background = `rgb(${r},${g},${b})`;
+            }
+            
+            // 更新组合显示
+            layerCombination.textContent = finalLayer;
+            
+            // 更新三层颜色显示
+            const layers = finalLayer.split('-');
+            document.getElementById(`layer1-${index}`).textContent = layers[0] ? `${COLOR_NUMBERS[layers[0]]}` : '-';
+            document.getElementById(`layer2-${index}`).textContent = layers[1] ? `${COLOR_NUMBERS[layers[1]]}` : '-';
+            document.getElementById(`layer3-${index}`).textContent = layers[2] ? `${COLOR_NUMBERS[layers[2]]}` : '-';
+        }
+        
+        function openColorModal(index) {
+            currentReplacingIndex = index;
+            const modal = document.getElementById('colorModal');
+            const colorGrid = document.getElementById('colorGrid');
+            
+            colorGrid.innerHTML = '';
+            
+            // 获取所有可用的颜色组合
+            const availableLayers = new Set();
+            Object.values(COLOR_LAYERS).forEach(layer => {
+                if (layer) availableLayers.add(layer);
+            });
+            
+            availableLayers.forEach(layer => {
+                // 找到对应的RGB值
+                const rgbStr = Object.keys(COLOR_LAYERS).find(k => COLOR_LAYERS[k] === layer);
+                if (!rgbStr) return;
+                
+                const [r, g, b] = rgbStr.split(',').map(Number);
+                const colorOption = document.createElement('div');
+                colorOption.className = 'color-option';
+                colorOption.onclick = () => selectReplacement(layer, rgbStr);
+                
+                const square = document.createElement('div');
+                square.className = 'color-option-square';
+                square.style.background = `rgb(${r},${g},${b})`;
+                
+                const label = document.createElement('div');
+                label.className = 'color-option-label';
+                label.textContent = layer;
+                
+                colorOption.appendChild(square);
+                colorOption.appendChild(label);
+                colorGrid.appendChild(colorOption);
+            });
+            
+            modal.style.display = 'block';
+        }
+        
+        function selectReplacement(layer, rgbStr) {
+            if (currentReplacingIndex === -1) return;
+            
+            colorReplacements[currentReplacingIndex] = layer;
+            // 使用新的layer和rgbStr更新显示
+            updateMatchedColor(currentReplacingIndex, layer, rgbStr);
+            closeColorModal();
+        }
+        
+        function closeColorModal() {
+            document.getElementById('colorModal').style.display = 'none';
+            currentReplacingIndex = -1;
+        }
+        
+        async function saveAsImage() {
+            const table = document.getElementById('resultTable');
+            
+            // 使用html2canvas库
+            if (typeof html2canvas === 'undefined') {
+                alert('需要引入html2canvas库才能保存为图片 Need to import html2canvas library to save as image Please check the network connection');
+                return;
+            }
+            
+            try {
+                const canvas = await html2canvas(table, {
+                    backgroundColor: '#ffffff',
+                    scale: 2,
+                    logging: false
+                });
+                
+                const link = document.createElement('a');
+                link.download = 'color_matching_result.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (error) {
+                alert('保存图片失败: ' + error.message + ' Save image failed: ' + error.message + ' Please check the network connection');
+            }
+        }
+        
+        // 点击modal外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('colorModal');
+            if (event.target === modal) {
+                closeColorModal();
+            }
+        }
+    </script>
+    
+    <!-- 引入html2canvas库用于保存图片 -->
+    <script src="html2canvas.min.js"></script>
+</body>
+</html>
